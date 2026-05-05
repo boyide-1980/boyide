@@ -359,6 +359,29 @@
       margin-top: -6px;
     }
 
+    .progress-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #FFD700);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
     /* 增大 */
 
     .panel-gallery {
@@ -955,7 +978,12 @@
         </div>
       </div>
 
-      <div class="status-bar" id="status"></div>
+      <div class="status-bar" id="status">
+        <div class="progress-container" id="progressContainer" style="display:none;">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-text" id="progressText"></div>
+      </div>
 
       <button class="btn-main" id="go">
         <span class="spinner" id="spin"></span>
@@ -1064,6 +1092,9 @@
         btnText: el('btnText'),
         spin: el('spin'),
         status: el('status'),
+        progressContainer: el('progressContainer'),
+        progressBar: el('progressBar'),
+        progressText: el('progressText'),
         gallery: el('gallery'),
         lb: el('lightbox'),
         lbMain: document.querySelector('.lb-main'),
@@ -1380,6 +1411,7 @@
 
         setLoading(true);
         msg(`正在生成 ${count} 张图片，请耐心等待...`);
+        showProgress(0, `正在生成第 1 / ${count} 张...`);
 
         const allUrls = [];
         const taskId = Date.now().toString();
@@ -1389,6 +1421,7 @@
         for (let i = 0; i < count; i++) {
           if (i > 0) {
             msg(`正在生成第 ${i + 1} / ${count} 张...`);
+            showProgress((i / count) * 100, `正在生成第 ${i + 1} / ${count} 张...`);
             // 每张图片之间添加延迟，避免请求过快
             await new Promise(resolve => setTimeout(resolve, 500));
           }
@@ -1396,6 +1429,7 @@
           try {
             const urls = await generateImage(fullPrompt, key, model);
             allUrls.push(...urls);
+            showProgress(((i + 1) / count) * 100, `已完成 ${i + 1} / ${count} 张`);
           } catch (err) {
             console.error(`第 ${i + 1} 张生成失败:`, err);
             msg(`第 ${i + 1} 张生成失败: ${err.message}`, true);
@@ -1413,6 +1447,7 @@
         }
 
         setLoading(false);
+        hideProgress();
       };
 
       // 单个图片生成函数
@@ -1726,6 +1761,18 @@
       function msg(txt, err = false) {
         ui.status.textContent = txt;
         ui.status.style.color = err ? '#ff6b6b' : 'var(--accent)';
+      }
+
+      function showProgress(percent, text) {
+        ui.progressContainer.style.display = 'block';
+        ui.progressBar.style.width = percent + '%';
+        ui.progressText.textContent = text || '';
+      }
+
+      function hideProgress() {
+        ui.progressContainer.style.display = 'none';
+        ui.progressBar.style.width = '0%';
+        ui.progressText.textContent = '';
       }
 
       function addGalleryGroup(urls, prompt) {
